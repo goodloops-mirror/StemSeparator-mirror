@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- App icon (`design/AppIcon-1024.png` is the 1024 px master the asset catalog is generated from)
 - Early version of the native macOS app (runs from Xcode)
   - Queue for audio and video files, processed in sequence, with progress and Stop
   - Per-file preset, audio track, output format, sample rate and destination
