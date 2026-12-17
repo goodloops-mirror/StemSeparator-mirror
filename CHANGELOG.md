@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Surround sources were mixed down by ffmpeg's implicit rules, which made the result about 2 dB hotter than other tools and could push it past full scale. The downmix is now explicit and tested, so levels are predictable
+- Stems were each scaled on their own when one would have clipped, which shifted their levels against each other. All stems now share one scale, so their balance is preserved
 - The queue could freeze for good in the middle of a file: after ffmpeg had already finished, `Process.waitUntilExit()` never returned (reproduced about once per hundred runs). The app now learns about process exits from a termination handler instead
 - Setup failed when the app was started from Xcode: Xcode's Metal validation variables were passed on to the worker and made PyTorch's GPU code abort. Child processes no longer inherit `DYLD_*`, `MTL_*` or `METAL_*` variables
 - The Python installer left a `python3.12` link in `~/.local/bin`; it now writes nothing outside the app's folder
@@ -15,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Surround downmix choice for 5.1 and 7.1 sources: a standard stereo downmix (front channels at full level, centre and surrounds 3 dB lower, no LFE) or the centre channel only, which is where most dialogue lives. The picker appears for multichannel tracks
 - App icon (`design/AppIcon-1024.png` is the 1024 px master the asset catalog is generated from)
 - Early version of the native macOS app (runs from Xcode)
   - Queue for audio and video files, processed in sequence, with progress and Stop

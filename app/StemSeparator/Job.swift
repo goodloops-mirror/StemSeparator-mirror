@@ -76,12 +76,31 @@ enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// How a surround source is mixed down to the stereo the separation model needs.
+enum Downmix: String, CaseIterable, Identifiable, Sendable {
+    case standard, centre
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .standard: "Standard stereo downmix"
+        case .centre: "Centre channel only (dialogue)"
+        }
+    }
+    var explanation: String {
+        switch self {
+        case .standard: "Front channels at full level, centre and surrounds 3 dB lower (ITU-R BS.775). The low-frequency channel is left out."
+        case .centre: "Uses only the centre channel, where films and TV put most dialogue, and plays it on both sides. Best for pulling out voices."
+        }
+    }
+}
+
 struct JobOptions: Equatable, Sendable {
     var preset: Preset
     var format: OutputFormat
     var sampleRate: Int
     var destination: URL
     var audioTrack = 0
+    var downmix = Downmix.standard
     var shifts = 1
     var overlap = 0.25
 
@@ -109,6 +128,8 @@ enum DefaultsKey {
 struct MediaInfo: Sendable {
     var duration: String?
     var audioTracks: [String]
+    /// Channel count per audio track, when ffmpeg named the layout.
+    var channelCounts: [Int?] = []
 }
 
 enum JobState: Equatable {

@@ -115,7 +115,8 @@ final class QueueStore {
             job.state = .running(stage: "Reading audio", fraction: 0)
             try files.createDirectory(at: work, withIntermediateDirectories: true)
             let decoded = work.appending(path: "input.wav")
-            try await FFmpeg.decode(job.url, track: options.audioTrack, to: decoded)
+            let channels = job.info.flatMap { options.audioTrack < $0.channelCounts.count ? $0.channelCounts[options.audioTrack] : nil }
+            try await FFmpeg.decode(job.url, track: options.audioTrack, channels: channels, downmix: options.downmix, to: decoded)
 
             job.state = .running(stage: "Loading model", fraction: 0.03)
             let stems = try await worker.separate(
@@ -130,11 +131,13 @@ final class QueueStore {
             let name = job.url.deletingPathExtension().lastPathComponent
             let result = work.appending(path: "result")
             try files.createDirectory(at: result, withIntermediateDirectories: true)
+            // One scale for every stem, so their levels stay in proportion and still add up to the mix.
+            let loudest = stems.map(\.peak).max() ?? 0
             for (index, stem) in stems.enumerated() {
                 job.state = .running(stage: "Saving", fraction: 0.93 + 0.07 * Double(index) / Double(stems.count))
                 let label = stem.name.split(separator: "_").map { $0.capitalized }.joined(separator: " ")
                 try await FFmpeg.encode(
-                    URL(filePath: stem.path), peak: stem.peak, options: options,
+                    URL(filePath: stem.path), peak: loudest, options: options,
                     to: result.appending(path: "\(name) - \(label).\(options.format.fileExtension)"))
             }
 

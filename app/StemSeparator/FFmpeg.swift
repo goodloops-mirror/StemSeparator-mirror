@@ -46,15 +46,46 @@ enum FFmpeg {
         for match in log.matches(of: /Stream #0:\d+(?:\[\w+\])?(?:\((\w+)\))?: Audio: ([^\n]+)/) {
             let language = match.1.map { "\($0) · " } ?? ""
             info.audioTracks.append("\(info.audioTracks.count + 1): \(language)\(match.2)")
+            info.channelCounts.append(channelCount(inStreamDescription: String(match.2)))
         }
         return info
     }
 
-    static func decode(_ input: URL, track: Int, to output: URL) async throws {
-        let (status, log) = try await run([
-            "-v", "error", "-y", "-i", input.path, "-map", "0:a:\(track)", "-vn",
-            "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", "-rf64", "auto", output.path,
-        ])
+    /// Reads the channel layout out of a description like "aac, 48000 Hz, 5.1(side), fltp".
+    static func channelCount(inStreamDescription text: String) -> Int? {
+        guard let match = text.firstMatch(of: /Hz, ([^,]+)/) else { return nil }
+        let layout = String(match.1).trimmed
+        if let n = layout.firstMatch(of: /^(\d+) channels/).flatMap({ Int($0.1) }) { return n }
+        let known = [
+            "mono": 1, "stereo": 2, "2.1": 3, "3.0": 3, "quad": 4, "4.0": 4, "5.0": 5, "5.1": 6, "6.1": 7, "7.1": 8,
+        ]
+        let base = layout.split(separator: "(").first.map(String.init) ?? layout
+        return known[base]
+    }
+
+    /// The ffmpeg audio filter that mixes `channels` down to stereo, or nil to leave it to ffmpeg's `-ac 2`.
+    /// Channel numbers follow the standard WAV/ffmpeg order: FL FR FC LFE then the surrounds.
+    /// Both layouts the app sees most (5.1 and 7.1) are written out, so no level is changed behind the user's back.
+    static func downmixFilter(channels: Int?, mode: Downmix) -> String? {
+        guard let channels, channels == 6 || channels == 8 else { return nil }
+        let c = 0.707
+        switch mode {
+        case .centre:
+            return "pan=stereo|c0=c2|c1=c2"
+        case .standard:
+            if channels == 6 {
+                return "pan=stereo|c0=c0+\(c)*c2+\(c)*c4|c1=c1+\(c)*c2+\(c)*c5"
+            }
+            // 7.1: back and side pairs share the surround share (0.5 each, 3 dB below one pair at 0.707).
+            return "pan=stereo|c0=c0+\(c)*c2+0.5*c4+0.5*c6|c1=c1+\(c)*c2+0.5*c5+0.5*c7"
+        }
+    }
+
+    static func decode(_ input: URL, track: Int, channels: Int? = nil, downmix: Downmix = .standard, to output: URL) async throws {
+        var arguments = ["-v", "error", "-y", "-i", input.path, "-map", "0:a:\(track)", "-vn"]
+        if let filter = downmixFilter(channels: channels, mode: downmix) { arguments += ["-af", filter] }
+        arguments += ["-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le", "-rf64", "auto", output.path]
+        let (status, log) = try await run(arguments)
         guard status == 0 else { throw StemError("Could not read the audio: \(log.trimmed)") }
     }
 

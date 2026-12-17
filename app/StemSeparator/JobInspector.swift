@@ -26,6 +26,17 @@ struct JobInspector: View {
                     }
                 }
             }
+            if let counts = job.info?.channelCounts, job.options.audioTrack < counts.count,
+               let channels = counts[job.options.audioTrack], channels > 2 {
+                Section {
+                    Picker("Surround downmix", selection: $job.options.downmix) {
+                        ForEach(Downmix.allCases) { Text($0.title).tag($0) }
+                    }
+                    Text(job.options.downmix.explanation).font(.callout).foregroundStyle(.secondary)
+                } footer: {
+                    Text("The separation model works on stereo, so this track (\(channels) channels) is mixed down first.")
+                }
+            }
             Section("Output") {
                 FormatPicker(format: $job.options.format, sampleRate: $job.options.sampleRate)
                 LabeledContent("Save to") {
