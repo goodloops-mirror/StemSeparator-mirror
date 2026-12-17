@@ -40,6 +40,10 @@ actor Worker {
 
         let files = FileManager.default
         try files.createDirectory(at: Self.logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Keep the previous log: after a crash it is the only explanation of what went wrong.
+        let previous = Self.logURL.deletingLastPathComponent().appending(path: "worker.previous.log")
+        try? files.removeItem(at: previous)
+        try? files.moveItem(at: Self.logURL, to: previous)
         files.createFile(atPath: Self.logURL.path, contents: nil)
         process.standardError = try FileHandle(forWritingTo: Self.logURL)
 
@@ -105,15 +109,16 @@ actor Worker {
             "cmd": "separate", "id": UUID().uuidString,
             "input": source.path, "out": directory.path,
             "model": options.preset.model, "shifts": options.shifts, "overlap": options.overlap,
+            "device": Toolchain.current.preferredDevice,
         ]
         if let two = options.preset.twoStems { command["two_stems"] = two }
         return try await request(command, progress: progress).stems ?? []
     }
 
     /// Runs the model on a few seconds of synthetic audio. Returns the device that was used.
-    func selfTest(model: String) async throws -> String {
+    func selfTest(model: String, device: String) async throws -> String {
         let event = try await request(
-            ["cmd": "selftest", "id": UUID().uuidString, "model": model], progress: { _ in })
+            ["cmd": "selftest", "id": UUID().uuidString, "model": model, "device": device], progress: { _ in })
         return event.device ?? "cpu"
     }
 

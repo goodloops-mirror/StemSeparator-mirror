@@ -15,23 +15,117 @@ struct RootView: View {
 
 struct SetupView: View {
     @Environment(SetupManager.self) private var setup
-    @Environment(ModelStore.self) private var models
+    @State private var declined = false
+
+    var body: some View {
+        if setup.phase == .needed {
+            ConsentView(declined: $declined)
+        } else {
+            ProgressSetupView()
+        }
+    }
+}
+
+/// Shown before anything is downloaded: what the app will contact, what it will write, and a yes / no.
+struct ConsentView: View {
+    @Environment(SetupManager.self) private var setup
+    @Binding var declined: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView { content.padding(32).frame(maxWidth: 600).frame(maxWidth: .infinity) }
+            Divider()
+            buttons.padding(16).frame(maxWidth: 600).frame(maxWidth: .infinity)
+        }
+    }
+
+    private var content: some View {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 10) {
+                    Image(systemName: "waveform.badge.magnifyingglass").font(.system(size: 40)).foregroundStyle(.tint)
+                    Text("Set up Stem Separator").font(.title.bold())
+                    Text("Stem Separator works entirely on your Mac: your audio files are never uploaded. To get started it has to download three things. Here is exactly what it will connect to.")
+                        .multilineTextAlignment(.center).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+
+                ForEach(NetworkPolicy.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(group.title).font(.headline)
+                            Spacer()
+                            Text(group.size).foregroundStyle(.secondary)
+                        }
+                        Text(group.purpose).font(.callout).foregroundStyle(.secondary)
+                        ForEach(group.hosts, id: \.self) { Text($0).font(.callout.monospaced()) }
+                        if !group.fallbackHosts.isEmpty {
+                            Text("if that fails: " + group.fallbackHosts.joined(separator: ", "))
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+                }
+                Text("Like any download, these servers can see your IP address. The app itself has no account, analytics or tracking, and sends them nothing else.")
+                    .font(.caption).foregroundStyle(.secondary)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("What gets written to your Mac").font(.headline)
+                    path("~/Library/Application Support/StemSeparator", "about 1 GB: Python, libraries and models. Delete this folder to uninstall.")
+                    path("~/Library/Logs/StemSeparator", "plain text logs of setup and separation, so you can see what happened.")
+                    path("App preferences", "the defaults you choose in Settings, and your answer here.")
+                    Text("Nothing is installed anywhere else, and no system settings are changed.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.top, 2)
+                }
+
+                if declined {
+                    Text("Without these downloads Stem Separator cannot separate anything. You can quit now and come back whenever you like. Nothing has been downloaded or changed.")
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.orange.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
+                }
+            }
+    }
+
+    private var buttons: some View {
+                let enough = setup.freeSpace > SetupManager.requiredFreeBytes
+                return HStack {
+                    if declined {
+                        Button("Quit") { NSApp.terminate(nil) }
+                        Button("Review Again") { declined = false }
+                    } else {
+                        Button("Don't Allow") { declined = true }
+                        Button("Allow and Set Up") {
+                            NetworkPolicy.allowAll()
+                            setup.start()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(!enough)
+                        .keyboardShortcut(.defaultAction)
+                    }
+                    Spacer()
+                    if !enough {
+                        Text("Not enough free disk space. About 2 GB are needed.").foregroundStyle(.red).font(.caption)
+                    }
+                }
+                .controlSize(.large)
+    }
+
+    private func path(_ name: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name).font(.callout.monospaced())
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct ProgressSetupView: View {
+    @Environment(SetupManager.self) private var setup
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "waveform.badge.magnifyingglass")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
-            Text("Set up Stem Separator").font(.title.bold())
-            Text("""
-                Separation runs entirely on your Mac. To do that, the app needs to download Python, \
-                the machine learning libraries and a separation model. This happens once and needs an \
-                internet connection. Everything is kept in the app's own folder, and nothing else on \
-                your Mac is changed.
-                """)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "waveform.badge.magnifyingglass").font(.system(size: 44)).foregroundStyle(.tint)
+            Text("Setting up Stem Separator").font(.title.bold())
 
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(SetupManager.Step.allCases, id: \.self) { step in
@@ -63,17 +157,8 @@ struct SetupView: View {
 
     @ViewBuilder private var footer: some View {
         switch setup.phase {
-        case .ready:
+        case .ready, .needed:
             EmptyView()
-        case .needed:
-            let enough = setup.freeSpace > SetupManager.requiredFreeBytes
-            Button("Set Up") { setup.start() }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(!enough)
-            Text(enough
-                 ? "About 500 MB to download, 1 GB of disk space once installed."
-                 : "Not enough free disk space. About 2 GB are needed.")
-                .font(.caption).foregroundStyle(enough ? Color.secondary : Color.red)
         case .running:
             Button("Cancel") { setup.cancel() }
         case .failed(let message):

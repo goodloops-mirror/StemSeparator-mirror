@@ -6,6 +6,7 @@ struct SettingsView: View {
         TabView {
             DefaultsSettings().tabItem { Label("Defaults", systemImage: "slider.horizontal.3") }
             ModelSettings().tabItem { Label("Models", systemImage: "square.stack.3d.up") }
+            NetworkSettings().tabItem { Label("Network", systemImage: "network") }
         }
         .frame(width: 480)
     }
@@ -76,6 +77,49 @@ private struct ModelSettings: View {
                 Text("\(model.description) · \(ByteCountFormatter.string(fromByteCount: model.bytes, countStyle: .file))")
                     .font(.caption).foregroundStyle(.secondary)
                 if let error = errors[name] { Text(error).font(.caption).foregroundStyle(.red) }
+            }
+        }
+    }
+}
+
+private struct NetworkSettings: View {
+    var body: some View {
+        Form {
+            ForEach(NetworkGroup.ID.allCases, id: \.self) { id in
+                NetworkToggle(group: NetworkPolicy.group(id))
+            }
+            Section {
+                Text("These are all the servers Stem Separator can connect to. Your audio files and your results never leave your Mac, and the app sends no usage data. Like any download, these servers can see your IP address.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct NetworkToggle: View {
+    let group: NetworkGroup
+    @AppStorage private var allowed: Bool
+
+    init(group: NetworkGroup) {
+        self.group = group
+        _allowed = AppStorage(wrappedValue: false, NetworkPolicy.defaultsKey(group.id))
+    }
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $allowed) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(group.title) (\(group.size))")
+                    Text(group.purpose).font(.caption).foregroundStyle(.secondary)
+                    Text(group.hosts.joined(separator: ", ")).font(.caption.monospaced())
+                    if !group.fallbackHosts.isEmpty {
+                        Text("if that fails: " + group.fallbackHosts.joined(separator: ", "))
+                            .font(.caption.monospaced()).foregroundStyle(.secondary)
+                    }
+                    Text(group.note).font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }

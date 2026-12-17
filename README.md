@@ -55,6 +55,18 @@ Split the audio of a video into vocals and everything else:
 
 Results are written to `output/<model>/<track name>/`. Run the script from the project folder: it looks for `venv/` and `output/` in the current directory.
 
+## Privacy and network access
+
+Your audio never leaves your Mac, and the app sends no usage data. On first launch it shows every server it will connect to and asks for permission before downloading anything:
+
+| Purpose | Servers |
+|---|---|
+| Python interpreter (22 MB) | `releases.astral.sh`, falling back to `github.com` and `release-assets.githubusercontent.com` |
+| Machine learning libraries (about 95 MB) | `pypi.org`, `files.pythonhosted.org` |
+| Separation models (55 to 340 MB each) | `dl.fbaipublicfiles.com` |
+
+Model downloads are refused unless you allowed them, and only from the server listed above; the choice can be changed in Settings → Network. Everything the app installs is in `~/Library/Application Support/StemSeparator`, logs are in `~/Library/Logs/StemSeparator`, and nothing else on the system is changed. Delete the first folder to uninstall.
+
 ## Models
 
 | Model | Stems | Notes |

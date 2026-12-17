@@ -13,7 +13,7 @@ stdout. Everything else (logs, library output) goes to stderr.
       "stems": [{"name": "vocals", "path": "dir/vocals.wav", "peak": 0.93}]}
   <- {"event": "error", "id": "a1", "message": "..."}
 
-  -> {"cmd": "selftest", "id": "s1", "model": "htdemucs_6s"}
+  -> {"cmd": "selftest", "id": "s1", "model": "htdemucs_6s", "device": "auto"}
   <- {"event": "done", "id": "s1", "device": "mps", "stems": [...]}
      Separates three seconds of synthetic audio, to prove the installation
      works and to find out which device will be used.
@@ -292,7 +292,8 @@ def main():
                     tone = 0.3 * np.sin(2 * np.pi * 220 * t) + 0.05 * np.random.randn(len(t))
                     sf.write(f"{tmp}/in.wav", np.stack([tone, tone], 1).astype("float32"), SAMPLE_RATE)
                     separator.handle({"id": job_id, "input": f"{tmp}/in.wav", "out": f"{tmp}/out",
-                                      "model": job["model"], "shifts": 0})
+                                      "model": job["model"], "shifts": 0,
+                                      "device": job.get("device", "auto")})
             elif job.get("cmd") == "separate":
                 separator.handle(job)
             else:

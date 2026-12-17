@@ -67,8 +67,21 @@ struct Toolchain: Sendable {
         for key in ["PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CONDA_PREFIX", "UV_PYTHON", "PIP_REQUIRE_VIRTUALENV"] {
             environment[key] = nil
         }
+        // Xcode (and other debuggers) inject DYLD_*, Metal validation and malloc debugging variables.
+        // Passed on, they make PyTorch's GPU code abort, so child processes never see them.
+        for key in environment.keys where ["DYLD_", "MTL_", "METAL_", "Malloc", "__XPC_"].contains(where: key.hasPrefix) {
+            environment[key] = nil
+        }
         environment["PYTHONNOUSERSITE"] = "1"
         return environment.merging(extra) { $1 }
+    }
+
+    /// "auto" (the GPU when there is one), or "cpu" if the setup test found the GPU unusable.
+    var preferredDevice: String {
+        guard let data = try? Data(contentsOf: setupRecord),
+              let record = try? JSONDecoder().decode([String: String].self, from: data)
+        else { return "auto" }
+        return record["device"] == "cpu" ? "cpu" : "auto"
     }
 
     /// Fingerprint of the dependency set the installed environment must match.

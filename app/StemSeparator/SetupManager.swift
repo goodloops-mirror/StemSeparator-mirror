@@ -59,8 +59,13 @@ final class SetupManager {
 
     var logURL: URL { Toolchain.logs.appending(path: "setup.log") }
 
+    /// Starts the installation. The caller has to have the user's permission for all downloads.
     func start() {
         guard task == nil else { return }
+        guard NetworkPolicy.allAllowed else {
+            phase = .failed("Downloads are not allowed. Allow them in Settings → Network, or try again and choose “Allow and Set Up”.")
+            return
+        }
         phase = .running
         statuses = [:]
         detail = ""
@@ -90,6 +95,7 @@ final class SetupManager {
             "UV_NO_CONFIG": "1",
             "UV_PYTHON_PREFERENCE": "only-managed",
             "UV_NO_PROGRESS": "1",
+            "UV_PYTHON_INSTALL_BIN": "0",
             "NO_COLOR": "1",
         ])
         try await Subprocess.run(tools.uv, arguments, environment: environment, log: log) { line in
@@ -119,7 +125,8 @@ final class SetupManager {
 
         statuses[.python] = .running
         detail = "Downloading Python…"
-        try await uv(["python", "install", Self.pythonVersion], log: log)
+        // --no-bin: do not put a "python3.12" link into ~/.local/bin, everything stays in our folder.
+        try await uv(["python", "install", Self.pythonVersion, "--no-bin"], log: log)
         statuses[.python] = .done
 
         statuses[.libraries] = .running
@@ -141,15 +148,30 @@ final class SetupManager {
 
         statuses[.check] = .running
         detail = "Separating a short test clip…"
-        let worker = Worker()
-        let used: String
+        var used = "mps"
         do {
-            used = try await worker.selfTest(model: Self.defaultModel)
-        } catch {
+            let worker = Worker()
+            do {
+                used = try await worker.selfTest(model: Self.defaultModel, device: "auto")
+            } catch {
+                await worker.stop()
+                throw error
+            }
             await worker.stop()
-            throw error
+        } catch {
+            if Task.isCancelled || error is CancellationError { throw error }
+            // A GPU problem can kill the worker outright. Try again without the GPU.
+            detail = "The GPU did not work, trying the CPU (slower)…"
+            try? log.write(contentsOf: Data("GPU self-test failed: \(error.localizedDescription). Retrying on CPU.\n".utf8))
+            let worker = Worker()
+            do {
+                used = try await worker.selfTest(model: Self.defaultModel, device: "cpu")
+            } catch {
+                await worker.stop()
+                throw error
+            }
+            await worker.stop()
         }
-        await worker.stop()
         device = used
         statuses[.check] = .done
 

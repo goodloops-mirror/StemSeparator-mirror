@@ -22,6 +22,7 @@ struct StemSeparatorApp: App {
                 .environment(setup)
                 .frame(minWidth: 780, minHeight: 420)
         }
+        .defaultSize(width: 920, height: 660)
         Settings {
             SettingsView()
                 .environment(models)

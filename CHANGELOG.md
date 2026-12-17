@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Setup failed when the app was started from Xcode: Xcode's Metal validation variables were passed on to the worker and made PyTorch's GPU code abort. Child processes no longer inherit `DYLD_*`, `MTL_*` or `METAL_*` variables
+- The Python installer left a `python3.12` link in `~/.local/bin`; it now writes nothing outside the app's folder
+- If the GPU cannot run the model at all, setup now falls back to the CPU instead of failing
+
 ### Added
 
 - Early version of the native macOS app (runs from Xcode)
@@ -13,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Per-file preset, audio track, output format, sample rate and destination
   - Defaults for new files in Settings
 - First-run setup: the app installs its own Python 3.12 (via a bundled copy of uv) and the pinned, hash-verified libraries into `~/Library/Application Support/StemSeparator`, downloads the default model and runs a short self-test
+- Consent screen on first launch that lists every server the app will contact and what it will write to disk, with Allow / Don't Allow; Settings → Network shows the same list with a switch per group; model downloads are refused without consent and from any other host
 - Model downloads with resume, SHA-256 verification and progress; models are fetched automatically when a queued file needs one, or from Settings → Models
 - `scripts/fetch-uv.sh`, `scripts/lock.sh` and a dependency lockfile
 - Python worker for the app

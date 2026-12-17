@@ -103,10 +103,12 @@ final class QueueStore {
 
         do {
             if !models.isInstalled(options.preset.model) {
-                job.state = .running(stage: "Downloading model", fraction: 0)
+                let host = models.model(options.preset.model)?.files.first?.url.host ?? "the model server"
+                let stage = "Downloading model from \(host)"
+                job.state = .running(stage: stage, fraction: 0)
                 try await models.install(options.preset.model) { fraction in
                     Task { @MainActor in
-                        if job.isRunning { job.state = .running(stage: "Downloading model", fraction: fraction) }
+                        if job.isRunning { job.state = .running(stage: stage, fraction: fraction) }
                     }
                 }
             }

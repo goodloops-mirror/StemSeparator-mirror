@@ -48,6 +48,7 @@ final class ModelStore {
     func install(_ name: String, onProgress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
         guard let model = model(name) else { throw StemError("Unknown model “\(name)”.") }
         if isInstalled(name) { return }
+        for file in model.files { try NetworkPolicy.check(file.url, for: .models) }
         let task: Task<Void, Error>
         if let running = installs[name] {
             task = running
