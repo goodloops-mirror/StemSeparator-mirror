@@ -18,22 +18,21 @@ enum FFmpeg {
         process.standardError = pipe
         process.standardOutput = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
+        // Read while the process runs, so a full pipe can never block it.
+        let reader = Task.detached { (try? pipe.fileHandleForReading.readToEnd()) ?? Data() }
+        let status: Int32
         do {
-            try process.run()
+            status = try await withTaskCancellationHandler {
+                try await process.runUntilExit()
+            } onCancel: {
+                if process.isRunning { process.terminate() }
+            }
         } catch {
             throw StemError("Could not start ffmpeg: \(error.localizedDescription)")
         }
-        let result = await withTaskCancellationHandler {
-            await Task.detached {
-                let data = (try? pipe.fileHandleForReading.readToEnd()) ?? Data()
-                process.waitUntilExit()
-                return (process.terminationStatus, String(decoding: data, as: UTF8.self))
-            }.value
-        } onCancel: {
-            process.terminate()
-        }
+        let log = String(decoding: await reader.value, as: UTF8.self)
         try Task.checkCancellation()
-        return result
+        return (status, log)
     }
 
     static func probe(_ url: URL) async throws -> MediaInfo {

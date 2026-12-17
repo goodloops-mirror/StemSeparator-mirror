@@ -17,35 +17,35 @@ enum Subprocess {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
+        let reader = Task.detached {
+            var pending = Data()
+            func emit(_ bytes: Data) {
+                let text = String(decoding: bytes, as: UTF8.self).trimmed
+                guard !text.isEmpty else { return }
+                try? log?.write(contentsOf: Data((text + "\n").utf8))
+                onLine(text)
+            }
+            while let chunk = try? pipe.fileHandleForReading.read(upToCount: 4096), !chunk.isEmpty {
+                pending.append(chunk)
+                // Progress bars redraw with carriage returns, so both end a line.
+                while let end = pending.firstIndex(where: { $0 == 0x0A || $0 == 0x0D }) {
+                    emit(pending[pending.startIndex..<end])
+                    pending.removeSubrange(pending.startIndex...end)
+                }
+            }
+            emit(pending)
+        }
+        let status: Int32
         do {
-            try process.run()
+            status = try await withTaskCancellationHandler {
+                try await process.runUntilExit()
+            } onCancel: {
+                if process.isRunning { process.terminate() }
+            }
         } catch {
             throw StemError("Could not start \(executable.lastPathComponent): \(error.localizedDescription)")
         }
-        let status = await withTaskCancellationHandler {
-            await Task.detached {
-                var pending = Data()
-                func emit(_ bytes: Data) {
-                    let text = String(decoding: bytes, as: UTF8.self).trimmed
-                    guard !text.isEmpty else { return }
-                    try? log?.write(contentsOf: Data((text + "\n").utf8))
-                    onLine(text)
-                }
-                while let chunk = try? pipe.fileHandleForReading.read(upToCount: 4096), !chunk.isEmpty {
-                    pending.append(chunk)
-                    // Progress bars redraw with carriage returns, so both end a line.
-                    while let end = pending.firstIndex(where: { $0 == 0x0A || $0 == 0x0D }) {
-                        emit(pending[pending.startIndex..<end])
-                        pending.removeSubrange(pending.startIndex...end)
-                    }
-                }
-                emit(pending)
-                process.waitUntilExit()
-                return process.terminationStatus
-            }.value
-        } onCancel: {
-            process.terminate()
-        }
+        await reader.value
         try Task.checkCancellation()
         guard status == 0 else {
             throw StemError("\(executable.lastPathComponent) failed (exit code \(status)).")

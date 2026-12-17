@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The queue could freeze for good in the middle of a file: after ffmpeg had already finished, `Process.waitUntilExit()` never returned (reproduced about once per hundred runs). The app now learns about process exits from a termination handler instead
 - Setup failed when the app was started from Xcode: Xcode's Metal validation variables were passed on to the worker and made PyTorch's GPU code abort. Child processes no longer inherit `DYLD_*`, `MTL_*` or `METAL_*` variables
 - The Python installer left a `python3.12` link in `~/.local/bin`; it now writes nothing outside the app's folder
 - If the GPU cannot run the model at all, setup now falls back to the CPU instead of failing
