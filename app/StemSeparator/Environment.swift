@@ -24,6 +24,7 @@ struct Toolchain: Sendable {
     var uvCache: URL { support.appending(path: "cache") }
     var venv: URL { support.appending(path: "venv") }
     var setupRecord: URL { support.appending(path: "setup.json") }
+    var queueFile: URL { support.appending(path: "queue.json") }
 
     var python: URL {
         devEnvironment.map { $0.appending(path: "venv/bin/python") } ?? venv.appending(path: "bin/python")

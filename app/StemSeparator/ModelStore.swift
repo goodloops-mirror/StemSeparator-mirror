@@ -43,6 +43,20 @@ final class ModelStore {
 
     func isInstalling(_ name: String) -> Bool { installs[name] != nil }
 
+    /// Only models in the app's own folder can be removed, never a shared cache used in development.
+    var canRemove: Bool { Toolchain.current.devEnvironment == nil }
+
+    func remove(_ name: String) throws {
+        guard canRemove, !isInstalling(name), let model = model(name) else { return }
+        for file in model.files {
+            for suffix in ["", ".part"] {
+                let url = Toolchain.current.models.appending(path: file.file + suffix)
+                if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            }
+        }
+        revision += 1
+    }
+
     /// Installs a model if it is missing. Cancelling the caller stops the download but keeps the
     /// partial file, so the next attempt resumes.
     func install(_ name: String, onProgress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {

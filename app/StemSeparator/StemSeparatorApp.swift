@@ -26,6 +26,8 @@ struct StemSeparatorApp: App {
         Settings {
             SettingsView()
                 .environment(models)
+                .environment(setup)
+                .environment(queue)
         }
     }
 }

@@ -122,6 +122,7 @@ enum DefaultsKey {
     static let format = "defaultFormat"
     static let sampleRate = "defaultSampleRate"
     static let destination = "defaultDestination"
+    static let notify = "notifyWhenFinished"
     static let defaultDestination = URL.musicDirectory.appending(path: "Stems").path
 }
 

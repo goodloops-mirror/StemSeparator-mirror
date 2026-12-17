@@ -16,6 +16,18 @@ struct JobInspector: View {
                     }
                 }
             }
+            if case .failed(let message) = job.state {
+                Section("Problem") {
+                    Text(message).textSelection(.enabled)
+                    HStack {
+                        Button("Try Again") { job.state = .waiting }
+                        Button("Show Logs") {
+                            try? FileManager.default.createDirectory(at: Toolchain.logs, withIntermediateDirectories: true)
+                            NSWorkspace.shared.open(Toolchain.logs)
+                        }
+                    }
+                }
+            }
             Section {
                 PresetPicker(selection: $job.options.preset)
                 if let tracks = job.info?.audioTracks, !tracks.isEmpty {

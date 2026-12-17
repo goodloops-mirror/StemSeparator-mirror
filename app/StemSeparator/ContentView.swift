@@ -36,6 +36,9 @@ struct ContentView: View {
             Button("Stop", systemImage: "stop.fill") { queue.stop() }
                 .disabled(!queue.isRunning)
                 .help("Stop the queue")
+            Button("Clear Finished", systemImage: "checkmark.circle") { queue.clearFinished() }
+                .disabled(!queue.hasFinished)
+                .help("Remove finished files from the list. Their results stay where they are.")
         }
     }
 

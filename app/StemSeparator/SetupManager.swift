@@ -59,6 +59,21 @@ final class SetupManager {
 
     var logURL: URL { Toolchain.logs.appending(path: "setup.log") }
 
+    var canReset: Bool { phase != .running && Toolchain.current.devEnvironment == nil }
+
+    /// Deletes Python and the libraries so the next launch sets them up again. Models are kept.
+    func reset() throws {
+        guard canReset else { return }
+        let tools = Toolchain.current
+        for url in [tools.pythonInstallDir, tools.venv, tools.uvCache, tools.setupRecord]
+        where FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+        phase = .needed
+        statuses = [:]
+        device = nil
+    }
+
     /// Starts the installation. The caller has to have the user's permission for all downloads.
     func start() {
         guard task == nil else { return }

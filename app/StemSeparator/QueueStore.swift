@@ -9,7 +9,40 @@ final class QueueStore {
     private var task: Task<Void, Never>?
     private let models: ModelStore
 
-    init(models: ModelStore) { self.models = models }
+    init(models: ModelStore) {
+        self.models = models
+        restore()
+        for name in [NSApplication.willTerminateNotification, NSApplication.didResignActiveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.save() }
+            }
+        }
+        let destinations = WorkFolders.rememberedDestinations + [DefaultsKey.defaultDestination] + jobs.map { $0.options.destination.path }
+        Task.detached(priority: .background) { WorkFolders.sweep(destinations) }
+    }
+
+    // MARK: Saving the queue
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(jobs.map(SavedJob.init)) else { return }
+        let file = Toolchain.current.queueFile
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+    }
+
+    private func restore() {
+        guard let data = try? Data(contentsOf: Toolchain.current.queueFile),
+              let saved = try? JSONDecoder().decode([SavedJob].self, from: data) else { return }
+        for entry in saved { insert(entry.makeJob()) }
+    }
+
+    func clearFinished() {
+        jobs.removeAll { if case .done = $0.state { true } else { false } }
+        if !jobs.contains(where: { $0.id == selection }) { selection = jobs.first?.id }
+        save()
+    }
+
+    var hasFinished: Bool { jobs.contains { if case .done = $0.state { true } else { false } } }
 
     var isRunning: Bool { task != nil }
     var canStart: Bool { task == nil && jobs.contains { $0.state == .waiting } }
@@ -21,20 +54,27 @@ final class QueueStore {
     ]
 
     func add(_ urls: [URL]) {
-        for url in urls.flatMap(Self.expand) {
-            let job = Job(url: url)
-            jobs.append(job)
-            if selection == nil { selection = job.id }
-            Task {
-                do {
-                    let info = try await FFmpeg.probe(url)
-                    job.info = info
-                    if info.audioTracks.isEmpty, job.state == .waiting {
-                        job.state = .failed("No audio track found in this file.")
-                    }
-                } catch {
-                    job.state = .failed(error.localizedDescription)
+        for url in urls.flatMap(Self.expand) { insert(Job(url: url)) }
+        save()
+    }
+
+    /// Puts a job in the list and reads its audio tracks in the background.
+    private func insert(_ job: Job) {
+        jobs.append(job)
+        if selection == nil { selection = job.id }
+        Task {
+            guard FileManager.default.fileExists(atPath: job.url.path) else {
+                if job.state == .waiting { job.state = .failed("The file is no longer at \(job.url.path).") }
+                return
+            }
+            do {
+                let info = try await FFmpeg.probe(job.url)
+                job.info = info
+                if info.audioTracks.isEmpty, job.state == .waiting {
+                    job.state = .failed("No audio track found in this file.")
                 }
+            } catch {
+                if job.state == .waiting { job.state = .failed(error.localizedDescription) }
             }
         }
     }
@@ -63,6 +103,7 @@ final class QueueStore {
         guard let index = jobs.firstIndex(where: { $0.id == id }), !jobs[index].isRunning else { return }
         jobs.remove(at: index)
         if selection == id { selection = jobs.first?.id }
+        save()
     }
 
     func applyToAll(from source: Job) {
@@ -71,18 +112,29 @@ final class QueueStore {
             job.options = source.options
             job.options.audioTrack = track
         }
+        save()
     }
 
     func start() {
         guard canStart else { return }
+        Notifier.requestPermission()
+        save()
         task = Task {
             let activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .idleSystemSleepDisabled], reason: "Separating stems")
             let worker = Worker()
             // Looked up on every iteration, so files added or reordered while running are respected.
+            var succeeded = 0, failed = 0
             while !Task.isCancelled, let job = jobs.first(where: { $0.state == .waiting }) {
                 await run(job, using: worker)
+                switch job.state {
+                case .done: succeeded += 1
+                case .failed: failed += 1
+                default: break
+                }
+                save()
             }
+            if !Task.isCancelled { Notifier.queueFinished(succeeded: succeeded, failed: failed) }
             await worker.stop()
             ProcessInfo.processInfo.endActivity(activity)
             task = nil
@@ -96,6 +148,7 @@ final class QueueStore {
     private func run(_ job: Job, using worker: Worker) async {
         let options = job.options
         let began = Date()
+        WorkFolders.remember(options.destination)
         let files = FileManager.default
         // On the destination volume, so the final move is a rename.
         let work = options.destination.appending(path: ".stemseparator-\(job.id.uuidString)")

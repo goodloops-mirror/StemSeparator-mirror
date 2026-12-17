@@ -18,6 +18,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- The queue is saved and restored when the app is relaunched (`queue.json` in the app's data folder). Files that moved are marked as failed instead of disappearing, and a file that was mid-run starts over
+- Hidden `.stemseparator-…` work folders left by a crash or force quit are removed at launch, only in folders the app has saved results to, only if nothing has changed in them for 10 minutes, and only real folders (never links). Every removal is logged to `~/Library/Logs/StemSeparator/cleanup.log`
+- Notification (and a Dock bounce) when a queue finishes while the app is in the background; can be turned off in Settings → Defaults
+- Settings → Storage: disk space used, shortcuts to the app's data and log folders, and "Reset Environment", which deletes Python and the libraries but keeps models and the queue
+- Settings → Models: remove a downloaded model to free space
+- Failed files show their error in the inspector with Try Again and Show Logs, and "Clear Finished" removes completed files from the list
 - Surround downmix choice for 5.1 and 7.1 sources: a standard stereo downmix (front channels at full level, centre and surrounds 3 dB lower, no LFE) or the centre channel only, which is where most dialogue lives. The picker appears for multichannel tracks
 - App icon (`design/AppIcon-1024.png` is the 1024 px master the asset catalog is generated from)
 - Early version of the native macOS app (runs from Xcode)
