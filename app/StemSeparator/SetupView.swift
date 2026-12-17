@@ -42,7 +42,7 @@ struct ConsentView: View {
     private var content: some View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(spacing: 10) {
-                    Image(systemName: "waveform.badge.magnifyingglass").font(.system(size: 40)).foregroundStyle(.tint)
+                    AppIconImage(size: 84)
                     Text("Set up Stem Separator").font(.title.bold())
                     Text("Stem Separator works entirely on your Mac: your audio files are never uploaded. To get started it has to download three things. Here is exactly what it will connect to.")
                         .multilineTextAlignment(.center).foregroundStyle(.secondary)
@@ -126,7 +126,7 @@ struct ProgressSetupView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "waveform.badge.magnifyingglass").font(.system(size: 44)).foregroundStyle(.tint)
+            AppIconImage(size: 84)
             Text("Setting up Stem Separator").font(.title.bold())
 
             VStack(alignment: .leading, spacing: 10) {
@@ -180,5 +180,16 @@ struct ProgressSetupView: View {
         case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
         }
+    }
+}
+
+/// The app's own icon, as the Dock shows it.
+struct AppIconImage: View {
+    let size: CGFloat
+    var body: some View {
+        Image(nsImage: NSApp.applicationIconImage)
+            .resizable().interpolation(.high)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

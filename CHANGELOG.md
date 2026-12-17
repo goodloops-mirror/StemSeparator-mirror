@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The first-run screens showed a generic symbol instead of the app icon
 - Surround sources were mixed down by ffmpeg's implicit rules, which made the result about 2 dB hotter than other tools and could push it past full scale. The downmix is now explicit and tested, so levels are predictable
 - Stems were each scaled on their own when one would have clipped, which shifted their levels against each other. All stems now share one scale, so their balance is preserved
 - The queue could freeze for good in the middle of a file: after ffmpeg had already finished, `Process.waitUntilExit()` never returned (reproduced about once per hundred runs). The app now learns about process exits from a termination handler instead
