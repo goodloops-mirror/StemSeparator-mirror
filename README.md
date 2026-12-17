@@ -1,0 +1,79 @@
+# Stem Separator
+
+Split music and movie audio into separate stems (vocals, drums, bass, ...) locally on your Mac. Nothing is uploaded anywhere.
+
+> [!NOTE]
+> **Work in progress.** This project is being turned from a shell script into a native macOS app. An early version of the app runs from Xcode (see below), but there is no download yet. See [PLAN.md](PLAN.md) for the roadmap.
+
+## The app (planned)
+
+- Add audio or video files to a queue, press Start, get your stems
+- No setup knowledge needed: ffmpeg is included, and the app installs its own Python environment and downloads the models on first launch
+- GPU accelerated on Apple Silicon
+- Choice of output format and sample rate
+- Requires an Apple Silicon Mac with macOS 14 or later
+
+## Running the app from source
+
+1. Fetch the pinned [uv](https://github.com/astral-sh/uv) binary that the app uses to set up Python: `scripts/fetch-uv.sh`
+2. Install ffmpeg: `brew install ffmpeg` (a debug build falls back to it; the bundled ffmpeg is not built yet)
+3. Open `app/StemSeparator.xcodeproj` in Xcode and press ⌘R.
+
+On first launch the app downloads Python, the libraries (pinned in `worker/requirements.lock`) and a model into `~/Library/Application Support/StemSeparator`. Delete that folder to start over. Set `STEM_SUPPORT_DIR` in the Xcode scheme to use another folder.
+
+To skip the installer and use this repository's `venv/` and demucs-infer's model cache instead, set `STEM_DEV_ENV=1` in the scheme.
+
+After changing dependencies in `worker/requirements.in`, regenerate the lockfile with `scripts/lock.sh`.
+
+To test the Python worker against stock demucs-infer (needs the `htdemucs_6s` model and a 44.1 kHz stereo file of a minute or so):
+
+```bash
+venv/bin/python -B worker/tests/check_worker.py path/to/song.wav
+```
+
+## Command line script
+
+Requires Python 3 and ffmpeg (`brew install ffmpeg`).
+
+Set up the virtual environment once:
+
+```bash
+./stem-separator.sh setup
+```
+
+Split a song into 6 stems:
+
+```bash
+./stem-separator.sh htdemucs_6s song.flac
+```
+
+Split the audio of a video into vocals and everything else:
+
+```bash
+./stem-separator.sh htdemucs_ft movie.mkv --two-stems=vocals
+```
+
+Results are written to `output/<model>/<track name>/`. Run the script from the project folder: it looks for `venv/` and `output/` in the current directory.
+
+## Models
+
+| Model | Stems | Notes |
+|---|---|---|
+| `htdemucs` | Vocals, Drums, Bass, Other | Good default |
+| `htdemucs_ft` | Vocals, Drums, Bass, Other | Fine-tuned, better quality, about 4x slower |
+| `htdemucs_6s` | Vocals, Drums, Bass, Guitar, Piano, Other | Experimental, piano quality is limited |
+
+Models are downloaded on first use (55 to 340 MB each) and checked against pinned SHA-256 hashes. They are not part of this repository.
+
+## Credits
+
+- [Demucs](https://github.com/facebookresearch/demucs) by Alexandre Défossez and others at Meta AI Research: the models and the research behind them
+- [demucs-infer](https://github.com/openmirlab/demucs-infer): the maintained inference package used here
+- [FFmpeg](https://ffmpeg.org): audio decoding and encoding
+- [PyTorch](https://pytorch.org): model execution
+
+## License
+
+[GNU Affero General Public License v3.0 or later](LICENSE). If you distribute this app or a modified version of it, or let others use a modified version over a network, you have to publish your source code under the same license.
+
+Third-party components and model weights remain under their own terms.

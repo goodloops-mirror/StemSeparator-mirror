@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+
+enum Preset: String, CaseIterable, Identifiable, Sendable {
+    case music4, music4Best, music6, karaoke, movieVoices
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .music4: "Music, 4 stems"
+        case .music4Best: "Music, 4 stems (best)"
+        case .music6: "Music, 6 stems"
+        case .karaoke: "Karaoke"
+        case .movieVoices: "Movie / TV: voices"
+        }
+    }
+
+    var model: String {
+        switch self {
+        case .music4: "htdemucs"
+        case .music6: "htdemucs_6s"
+        case .music4Best, .karaoke, .movieVoices: "htdemucs_ft"
+        }
+    }
+
+    var twoStems: String? {
+        switch self {
+        case .karaoke, .movieVoices: "vocals"
+        default: nil
+        }
+    }
+}
+
+enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
+    case wav16, wav24, wav32, flac, aiff, mp3, aac
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .wav16: "WAV 16-bit"
+        case .wav24: "WAV 24-bit"
+        case .wav32: "WAV 32-bit float"
+        case .flac: "FLAC 24-bit"
+        case .aiff: "AIFF 24-bit"
+        case .mp3: "MP3 320 kbps"
+        case .aac: "AAC 256 kbps"
+        }
+    }
+
+    var fileExtension: String {
+        switch self {
+        case .wav16, .wav24, .wav32: "wav"
+        case .flac: "flac"
+        case .aiff: "aiff"
+        case .mp3: "mp3"
+        case .aac: "m4a"
+        }
+    }
+
+    var codecArguments: [String] {
+        switch self {
+        case .wav16: ["-c:a", "pcm_s16le", "-rf64", "auto"]
+        case .wav24: ["-c:a", "pcm_s24le", "-rf64", "auto"]
+        case .wav32: ["-c:a", "pcm_f32le", "-rf64", "auto"]
+        case .flac: ["-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24"]
+        case .aiff: ["-c:a", "pcm_s24be"]
+        case .mp3: ["-c:a", "libmp3lame", "-b:a", "320k"]
+        case .aac: ["-c:a", "aac", "-b:a", "256k"]
+        }
+    }
+
+    var sampleRates: [Int] {
+        self == .mp3 ? [44100, 48000] : [44100, 48000, 88200, 96000]
+    }
+}
+
+struct JobOptions: Equatable, Sendable {
+    var preset: Preset
+    var format: OutputFormat
+    var sampleRate: Int
+    var destination: URL
+    var audioTrack = 0
+    var shifts = 1
+    var overlap = 0.25
+
+    static func defaults() -> JobOptions {
+        let store = UserDefaults.standard
+        let format = store.string(forKey: DefaultsKey.format).flatMap(OutputFormat.init) ?? .wav24
+        let rate = store.integer(forKey: DefaultsKey.sampleRate)
+        let preset = store.string(forKey: DefaultsKey.preset).flatMap(Preset.init) ?? .music6
+        let path = store.string(forKey: DefaultsKey.destination) ?? DefaultsKey.defaultDestination
+        return JobOptions(
+            preset: preset, format: format,
+            sampleRate: format.sampleRates.contains(rate) ? rate : 44100,
+            destination: URL(filePath: path, directoryHint: .isDirectory))
+    }
+}
+
+enum DefaultsKey {
+    static let preset = "defaultPreset"
+    static let format = "defaultFormat"
+    static let sampleRate = "defaultSampleRate"
+    static let destination = "defaultDestination"
+    static let defaultDestination = URL.musicDirectory.appending(path: "Stems").path
+}
+
+struct MediaInfo: Sendable {
+    var duration: String?
+    var audioTracks: [String]
+}
+
+enum JobState: Equatable {
+    case waiting
+    case running(stage: String, fraction: Double)
+    case done(folder: URL, seconds: Int)
+    case failed(String)
+}
+
+@MainActor @Observable
+final class Job: Identifiable {
+    let id = UUID()
+    let url: URL
+    var options: JobOptions
+    var info: MediaInfo?
+    var state: JobState = .waiting
+
+    init(url: URL) {
+        self.url = url
+        self.options = .defaults()
+    }
+
+    var isRunning: Bool {
+        if case .running = state { true } else { false }
+    }
+}

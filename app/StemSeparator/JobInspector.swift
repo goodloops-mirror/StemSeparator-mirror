@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import SwiftUI
+
+struct JobInspector: View {
+    @Environment(QueueStore.self) private var queue
+    @Bindable var job: Job
+    @State private var showAdvanced = false
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(job.url.lastPathComponent).font(.headline)
+                    if let duration = job.info?.duration {
+                        Text(duration).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section {
+                PresetPicker(selection: $job.options.preset)
+                if let tracks = job.info?.audioTracks, !tracks.isEmpty {
+                    Picker("Audio track", selection: $job.options.audioTrack) {
+                        ForEach(Array(tracks.enumerated()), id: \.offset) { index, name in
+                            Text(name).tag(index)
+                        }
+                    }
+                }
+            }
+            Section("Output") {
+                FormatPicker(format: $job.options.format, sampleRate: $job.options.sampleRate)
+                LabeledContent("Save to") {
+                    FolderButton(url: $job.options.destination)
+                }
+            }
+            Section {
+                DisclosureGroup("Advanced", isExpanded: $showAdvanced) {
+                    Stepper("Shifts: \(job.options.shifts)", value: $job.options.shifts, in: 0...10)
+                        .help("More shifts can improve quality slightly. Each one adds a full pass.")
+                    LabeledContent("Overlap: \(job.options.overlap, format: .number.precision(.fractionLength(2)))") {
+                        Slider(value: $job.options.overlap, in: 0.05...0.75, step: 0.05)
+                    }
+                }
+            }
+            Section {
+                Button("Apply to All Files") { queue.applyToAll(from: job) }
+                    .disabled(queue.jobs.count < 2)
+            }
+        }
+        .formStyle(.grouped)
+        .disabled(job.isRunning)
+    }
+}
+
+struct PresetPicker: View {
+    @Environment(ModelStore.self) private var models
+    @Binding var selection: Preset
+
+    var body: some View {
+        Picker("Preset", selection: $selection) {
+            ForEach(Preset.allCases) { preset in
+                Text(preset.label).tag(preset)
+            }
+        }
+        if let model = models.model(selection.model), !models.isInstalled(selection.model) {
+            Text("Downloads \(ByteCountFormatter.string(fromByteCount: model.bytes, countStyle: .file)) the first time it is used.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct FormatPicker: View {
+    @Binding var format: OutputFormat
+    @Binding var sampleRate: Int
+
+    var body: some View {
+        Picker("Format", selection: $format) {
+            ForEach(OutputFormat.allCases) { Text($0.label).tag($0) }
+        }
+        .onChange(of: format) {
+            if !format.sampleRates.contains(sampleRate) { sampleRate = 48000 }
+        }
+        Picker("Sample rate", selection: $sampleRate) {
+            ForEach(format.sampleRates, id: \.self) { rate in
+                Text("\((Double(rate) / 1000).formatted()) kHz").tag(rate)
+            }
+        }
+    }
+}
+
+struct FolderButton: View {
+    @Binding var url: URL
+
+    var body: some View {
+        Button {
+            let panel = NSOpenPanel()
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.directoryURL = url
+            if panel.runModal() == .OK, let chosen = panel.url { url = chosen }
+        } label: {
+            Text((url.path as NSString).abbreviatingWithTildeInPath)
+                .lineLimit(1).truncationMode(.middle)
+        }
+        .help(url.path)
+    }
+}

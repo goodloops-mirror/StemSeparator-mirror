@@ -1,0 +1,2 @@
+# Direct dependencies of the worker. Regenerate requirements.lock with scripts/lock.sh.
+demucs-infer==4.4.0
