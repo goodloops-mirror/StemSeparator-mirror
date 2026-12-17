@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Queue for audio and video files, processed in sequence, with progress and Stop
   - Per-file preset, audio track, output format, sample rate and destination
   - Defaults for new files in Settings
+- ffmpeg 9.1 with LAME 4.1 bundled in the app: a minimal, static, LGPL, Apple Silicon build with networking compiled out, produced by a reproducible script from checksum-pinned sources (`scripts/build-ffmpeg.sh`, `scripts/test-ffmpeg.sh`)
 - First-run setup: the app installs its own Python 3.12 (via a bundled copy of uv) and the pinned, hash-verified libraries into `~/Library/Application Support/StemSeparator`, downloads the default model and runs a short self-test
 - Consent screen on first launch that lists every server the app will contact and what it will write to disk, with Allow / Don't Allow; Settings → Network shows the same list with a switch per group; model downloads are refused without consent and from any other host
 - Model downloads with resume, SHA-256 verification and progress; models are fetched automatically when a queued file needs one, or from Settings → Models

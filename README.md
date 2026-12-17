@@ -16,12 +16,14 @@ Split music and movie audio into separate stems (vocals, drums, bass, ...) local
 ## Running the app from source
 
 1. Fetch the pinned [uv](https://github.com/astral-sh/uv) binary that the app uses to set up Python: `scripts/fetch-uv.sh`
-2. Install ffmpeg: `brew install ffmpeg` (a debug build falls back to it; the bundled ffmpeg is not built yet)
+2. Build the ffmpeg that goes into the app: `scripts/build-ffmpeg.sh` (needs the Xcode command line tools and takes a few minutes; without it a debug build falls back to Homebrew's ffmpeg, a release build fails)
 3. Open `app/StemSeparator.xcodeproj` in Xcode and press ⌘R.
 
 On first launch the app downloads Python, the libraries (pinned in `worker/requirements.lock`) and a model into `~/Library/Application Support/StemSeparator`. Delete that folder to start over. Set `STEM_SUPPORT_DIR` in the Xcode scheme to use another folder.
 
 To skip the installer and use this repository's `venv/` and demucs-infer's model cache instead, set `STEM_DEV_ENV=1` in the scheme.
+
+`scripts/test-ffmpeg.sh` checks the built ffmpeg; pass it media files to check that they can be read.
 
 After changing dependencies in `worker/requirements.in`, regenerate the lockfile with `scripts/lock.sh`.
 
@@ -81,7 +83,7 @@ Models are downloaded on first use (55 to 340 MB each) and checked against pinne
 
 - [Demucs](https://github.com/facebookresearch/demucs) by Alexandre Défossez and others at Meta AI Research: the models and the research behind them
 - [demucs-infer](https://github.com/openmirlab/demucs-infer): the maintained inference package used here
-- [FFmpeg](https://ffmpeg.org): audio decoding and encoding
+- [FFmpeg](https://ffmpeg.org) (LGPL) and [LAME](https://lame.sourceforge.io) (LGPL): audio decoding and encoding. The app ships its own minimal static build, made by `scripts/build-ffmpeg.sh` from the pinned sources in `scripts/ffmpeg-sources.sh`
 - [PyTorch](https://pytorch.org): model execution
 
 ## License

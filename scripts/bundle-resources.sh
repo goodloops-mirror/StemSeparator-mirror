@@ -23,4 +23,9 @@ install -m 644 "$root/worker/stem_worker.py" "$root/worker/models.json" "$root/w
 install -m 755 "$root/vendor/uv" "$dest/uv"
 if [[ -x "$root/vendor/ffmpeg" ]]; then
   install -m 755 "$root/vendor/ffmpeg" "$dest/ffmpeg"
+elif [[ "${CONFIGURATION:-}" == "Release" ]]; then
+  echo "error: vendor/ffmpeg is missing. Run scripts/build-ffmpeg.sh first." >&2
+  exit 1
+else
+  echo "warning: vendor/ffmpeg is missing, this debug build will use Homebrew's ffmpeg. Run scripts/build-ffmpeg.sh." >&2
 fi

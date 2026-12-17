@@ -69,6 +69,8 @@ struct ConsentView: View {
                 }
                 Text("Like any download, these servers can see your IP address. The app itself has no account, analytics or tracking, and sends them nothing else.")
                     .font(.caption).foregroundStyle(.secondary)
+                Text("ffmpeg, which converts audio files, is already included in the app, so nothing is downloaded for it. It is built without any network support.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What gets written to your Mac").font(.headline)

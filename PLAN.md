@@ -166,9 +166,9 @@ Each one ends in something that can be tried.
 1. ✅ **Worker.** Python worker with JSON protocol, MPS patch, progress, CPU fallback. *Done when:* it separates a file from the Terminal and matches the script's output.
 2. ✅ **Bootstrap.** SetupManager with uv, lockfile, model downloads with checksum verification, resume, self-test. *Done when:* setup succeeds starting from an empty Application Support folder.
 3. ✅ **App MVP.** (built before milestone 2, using the dev venv) Queue UI, job runner, presets, WAV output, using a dev ffmpeg. *Done when:* a mixed queue of music and video files runs start to finish.
-4. ⬜ **Bundle ffmpeg.** Reproducible build script, all output formats, audio track picker. *Done when:* the app works with Homebrew removed from `PATH`.
+4. ✅ **Bundle ffmpeg.** Reproducible build script, all output formats, audio track picker. *Done when:* the app works with Homebrew removed from `PATH`.
 5. **Polish.** Persistent queue, errors and logs, notifications, sleep prevention, Settings (default sample rate, models, disk usage, reset environment), app icon.
-6. **Release.** Signing, notarization, DMG, license notices for bundled components. *Done when:* it installs and runs on a clean Mac or a fresh user account.
+6. **Release.** Signing (including the bundled `uv` and `ffmpeg`), notarization, DMG, license notices for bundled components (ffmpeg and LAME are LGPL: ship their notices and a pointer to the exact sources and build script). *Done when:* it installs and runs on a clean Mac or a fresh user account.
 
 ## 7. Risks
 
