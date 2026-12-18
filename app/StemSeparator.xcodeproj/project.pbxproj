@@ -149,6 +149,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Stem Separator";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				MARKETING_VERSION = 0.1.0;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Stem Separator contributors. AGPL-3.0-or-later.";
 				PRODUCT_BUNDLE_IDENTIFIER = org.stemseparator.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -169,6 +170,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Stem Separator";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				MARKETING_VERSION = 0.1.0;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Stem Separator contributors. AGPL-3.0-or-later.";
 				PRODUCT_BUNDLE_IDENTIFIER = org.stemseparator.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

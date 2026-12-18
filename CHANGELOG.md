@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Release build: `scripts/release.sh` produces a Developer ID signed, notarized and stapled disk image, with the FFmpeg and LAME source archives and checksums beside it
+- License texts for the app, FFmpeg, LAME and uv are included in the app (Help → Licenses), with a link to the source code (Help → Source Code)
 - The queue is saved and restored when the app is relaunched (`queue.json` in the app's data folder). Files that moved are marked as failed instead of disappearing, and a file that was mid-run starts over
 - Hidden `.stemseparator-…` work folders left by a crash or force quit are removed at launch, only in folders the app has saved results to, only if nothing has changed in them for 10 minutes, and only real folders (never links). Every removal is logged to `~/Library/Logs/StemSeparator/cleanup.log`
 - Notification (and a Dock bounce) when a queue finishes while the app is in the background; can be turned off in Settings → Defaults

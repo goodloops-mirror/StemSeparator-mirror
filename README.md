@@ -57,6 +57,19 @@ Split the audio of a video into vocals and everything else:
 
 Results are written to `output/<model>/<track name>/`. Run the script from the project folder: it looks for `venv/` and `output/` in the current directory.
 
+## Making a release
+
+You need a Developer ID Application certificate and a notary profile in your keychain
+(`xcrun notarytool store-credentials stem-separator`, once). Then:
+
+```bash
+scripts/release.sh
+```
+
+The result is in `dist/`: the disk image, the FFmpeg and LAME sources, and `SHA256SUMS`. Publish all of
+them together. `scripts/release.sh --no-notarize` makes a signed test build without contacting Apple.
+Bump `MARKETING_VERSION` in the Xcode project for a new version.
+
 ## Privacy and network access
 
 Your audio never leaves your Mac, and the app sends no usage data. On first launch it shows every server it will connect to and asks for permission before downloading anything:

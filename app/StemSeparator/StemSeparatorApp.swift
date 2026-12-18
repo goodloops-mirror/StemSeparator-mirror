@@ -23,6 +23,18 @@ struct StemSeparatorApp: App {
                 .frame(minWidth: 780, minHeight: 420)
         }
         .defaultSize(width: 920, height: 660)
+        .commands {
+            CommandGroup(after: .help) {
+                Button("Licenses") {
+                    if let folder = Bundle.main.resourceURL?.appending(path: "licenses") {
+                        NSWorkspace.shared.open(folder)
+                    }
+                }
+                Button("Source Code") {
+                    NSWorkspace.shared.open(URL(string: "https://schmiede.194db.de/forgejo-admin/StemSeparator")!)
+                }
+            }
+        }
         Settings {
             SettingsView()
                 .environment(models)
