@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 vendor/
 dist/
+
+# Private working notes, never committed
+notes/

@@ -2,6 +2,8 @@
 
 Turn `stem-separator.sh` into a native macOS app that works on a Mac with nothing preinstalled: no Homebrew, no Python, no ffmpeg, no Terminal.
 
+**Status (2026-12-18):** all milestones are done and 0.1.0 is released. It was installed and run on a Mac that had never seen the app.
+
 ## 1. Scope
 
 **In v1.0**
@@ -115,11 +117,11 @@ Other models download on demand, the first time a queued job needs them, or ahea
 │                              │ ▸ Advanced                │
 │  Drop files or folders here  │   Shifts, overlap         │
 ├──────────────────────────────┴───────────────────────────┤
-│  File 2 of 3 · about 1 min remaining                     │
+│  File 2 of 3                                             │
 └──────────────────────────────────────────────────────────┘
 ```
 
-- Add via button, drag and drop, or "Open With" in Finder
+- Add via button or drag and drop
 - Settings are per file, with "Apply to all"
 - Queue can be reordered and added to while it is running
 - A failed file is marked and the queue continues with the next one
@@ -147,8 +149,10 @@ Sample rate: the user sets a default in Settings and can override it per file. T
 
 ```
 stem-separator/
-├── app/               Xcode project, Swift sources, tests
-├── worker/            Python worker + requirements.in / requirements.lock
+├── app/               Xcode project and Swift sources
+├── worker/            Python worker, its test, requirements.in / requirements.lock
+├── licenses/          license texts shipped in the app
+├── design/            icon master
 ├── scripts/           fetch-uv, build-ffmpeg, release (sign, notarize, DMG)
 ├── stem-separator.sh  the original CLI, kept as is
 ├── README.md
@@ -168,17 +172,22 @@ Each one ends in something that can be tried.
 3. ✅ **App MVP.** (built before milestone 2, using the dev venv) Queue UI, job runner, presets, WAV output, using a dev ffmpeg. *Done when:* a mixed queue of music and video files runs start to finish.
 4. ✅ **Bundle ffmpeg.** Reproducible build script, all output formats, audio track picker. *Done when:* the app works with Homebrew removed from `PATH`.
 5. ✅ **Polish.** Persistent queue, errors and logs, notifications, sleep prevention, Settings (default sample rate, models, disk usage, reset environment), app icon.
-6. **Release.** Signing (including the bundled `uv` and `ffmpeg`), notarization, DMG, license notices for bundled components (ffmpeg and LAME are LGPL: ship their notices and a pointer to the exact sources and build script). *Done when:* it installs and runs on a clean Mac or a fresh user account.
+6. ✅ **Release.** Signing (including the bundled `uv` and `ffmpeg`), notarization, DMG, license notices for bundled components (ffmpeg and LAME are LGPL: ship their notices and a pointer to the exact sources and build script). *Done when:* it installs and runs on a clean Mac or a fresh user account.
 
 ## 7. Risks
 
-- **MPS on other chips / macOS versions.** Only tested on an M1 Ultra so far. Mitigation: self-test at setup, CPU fallback, manual override in Settings.
+- **MPS on other chips / macOS versions.** Only tested on an M1 Ultra so far. Mitigation: self-test at setup and CPU fallback.
 - **Memory on long files.** A two-hour movie as float audio with several stems is many GB if held in RAM, especially on an 8 GB Mac. Mitigation: the worker processes long inputs in windows and streams stems to disk. Needs to be designed in milestone 1.
 - **Model hosting.** Weights come from Meta's CDN and upstream is archived. Mitigation: URLs and checksums live in one manifest so a mirror can be added.
 - **License of the weights.** Demucs code is MIT, but the terms for the pretrained weights are less clearly stated (training data includes non-commercial material). We download them and don't redistribute them; the README should say so.
 - **PyPI / network failures during setup.** Mitigation: resumable, idempotent setup steps with a readable log.
 
 ## 8. Later
+
+- "Open With" in Finder, and a time-remaining estimate
+- A manual CPU / GPU switch in Settings
+- Send the MPS fix upstream to demucs-infer
+- "No vocals" as input minus vocals, so two-stem results add back up to the source exactly
 
 - Dialogue / Music / Effects preset for film audio (demucs-infer's catalog already lists the MVSEP CDX23 cinematic models, which fit the movie use case much better than a vocals split)
 - Surround-aware processing for 5.1 sources
