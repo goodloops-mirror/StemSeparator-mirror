@@ -94,7 +94,7 @@ One JSON object per line. Logs go to stderr so they can't corrupt the stream.
 A single setup window:
 
 1. Explains what will be downloaded, how big it is, and checks free disk space
-2. One button: **Set Up**
+2. The user chooses the output folder (required, no default), then allows the downloads
 3. Progress for each step: Python → libraries → default model → self-test (separates a 2-second clip, which also decides MPS vs. CPU)
 4. On failure: a readable message, **Retry** (resumes where it stopped) and **Show Log**
 
@@ -113,7 +113,7 @@ Other models download on demand, the first time a queued job needs them, or ahea
 │ ◐ 02 - Another Song.mp3      │ Audio track  [1: Stereo▾] │
 │   Separating ████░░░ 58%     │ Output  [WAV 24-bit    ▾] │
 │ ○ Fleabag S01E05.mkv         │ Sample rate [44.1 kHz  ▾] │
-│   Waiting · Dialogue split   │ Save to [~/Music/Stems…]  │
+│   Waiting · Dialogue split   │ Save to [Your folder…]    │
 │                              │ ▸ Advanced                │
 │  Drop files or folders here  │   Shifts, overlap         │
 ├──────────────────────────────┴───────────────────────────┤

@@ -112,20 +112,34 @@ struct FormatPicker: View {
 }
 
 struct FolderButton: View {
-    @Binding var url: URL
+    @Binding var url: URL?
+    var onChoose: (URL) -> Void = { _ in }
 
     var body: some View {
         Button {
-            let panel = NSOpenPanel()
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.canCreateDirectories = true
-            panel.directoryURL = url
-            if panel.runModal() == .OK, let chosen = panel.url { url = chosen }
+            guard let chosen = Self.ask(startingAt: url) else { return }
+            url = chosen
+            onChoose(chosen)
         } label: {
-            Text((url.path as NSString).abbreviatingWithTildeInPath)
+            Text(url.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? "Choose Folder…")
                 .lineLimit(1).truncationMode(.middle)
         }
-        .help(url.path)
+        .help(url?.path ?? "Choose where the separated files are saved")
+    }
+
+    /// Nothing is preselected for the user, and only a folder we can write to is accepted.
+    @MainActor static func ask(startingAt url: URL?) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = url
+        panel.message = "Choose the folder where your separated stems will be saved"
+        panel.prompt = "Use This Folder"
+        while panel.runModal() == .OK, let chosen = panel.url {
+            if FileManager.default.isWritableFile(atPath: chosen.path) { return chosen }
+            panel.message = "Stem Separator cannot write to that folder. Please choose another one."
+        }
+        return nil
     }
 }

@@ -98,7 +98,8 @@ struct JobOptions: Equatable, Sendable {
     var preset: Preset
     var format: OutputFormat
     var sampleRate: Int
-    var destination: URL
+    /// Nil until the user has chosen a folder. The app never picks one itself.
+    var destination: URL?
     var audioTrack = 0
     var downmix = Downmix.standard
     var shifts = 1
@@ -109,11 +110,10 @@ struct JobOptions: Equatable, Sendable {
         let format = store.string(forKey: DefaultsKey.format).flatMap(OutputFormat.init) ?? .wav24
         let rate = store.integer(forKey: DefaultsKey.sampleRate)
         let preset = store.string(forKey: DefaultsKey.preset).flatMap(Preset.init) ?? .music6
-        let path = store.string(forKey: DefaultsKey.destination) ?? DefaultsKey.defaultDestination
         return JobOptions(
             preset: preset, format: format,
             sampleRate: format.sampleRates.contains(rate) ? rate : 44100,
-            destination: URL(filePath: path, directoryHint: .isDirectory))
+            destination: DefaultsKey.chosenDestination)
     }
 }
 
@@ -123,7 +123,12 @@ enum DefaultsKey {
     static let sampleRate = "defaultSampleRate"
     static let destination = "defaultDestination"
     static let notify = "notifyWhenFinished"
-    static let defaultDestination = URL.musicDirectory.appending(path: "Stems").path
+
+    /// The folder the user chose for results, if they have chosen one.
+    static var chosenDestination: URL? {
+        guard let path = UserDefaults.standard.string(forKey: destination), !path.isEmpty else { return nil }
+        return URL(filePath: path, directoryHint: .isDirectory)
+    }
 }
 
 struct MediaInfo: Sendable {

@@ -17,7 +17,7 @@ final class QueueStore {
                 MainActor.assumeIsolated { self?.save() }
             }
         }
-        let destinations = WorkFolders.rememberedDestinations + [DefaultsKey.defaultDestination] + jobs.map { $0.options.destination.path }
+        let destinations = WorkFolders.rememberedDestinations + jobs.compactMap { $0.options.destination?.path }
         Task.detached(priority: .background) { WorkFolders.sweep(destinations) }
     }
 
@@ -26,6 +26,8 @@ final class QueueStore {
     func save() {
         guard let data = try? JSONEncoder().encode(jobs.map(SavedJob.init)) else { return }
         let file = Toolchain.current.queueFile
+        // Don't create anything for an empty queue, for instance before the user has agreed to setup.
+        guard !jobs.isEmpty || FileManager.default.fileExists(atPath: file.path) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: file, options: .atomic)
     }
@@ -34,6 +36,15 @@ final class QueueStore {
         guard let data = try? Data(contentsOf: Toolchain.current.queueFile),
               let saved = try? JSONDecoder().decode([SavedJob].self, from: data) else { return }
         for entry in saved { insert(entry.makeJob()) }
+    }
+
+    /// Called when the user picks the output folder during onboarding: unfinished files go there too.
+    func useDestination(_ folder: URL) {
+        for job in jobs where !job.isRunning {
+            if case .done = job.state { continue }
+            job.options.destination = folder
+        }
+        if !jobs.isEmpty { save() }
     }
 
     func clearFinished() {
@@ -148,10 +159,18 @@ final class QueueStore {
     private func run(_ job: Job, using worker: Worker) async {
         let options = job.options
         let began = Date()
-        WorkFolders.remember(options.destination)
         let files = FileManager.default
+        // The folder has to exist already: a missing one (an unplugged drive, say) is reported, not recreated.
+        var isFolder: ObjCBool = false
+        guard let destination = options.destination,
+              files.fileExists(atPath: destination.path, isDirectory: &isFolder), isFolder.boolValue else {
+            job.state = .failed(options.destination.map { "The output folder \($0.path) is not available. Choose another one under “Save to”." }
+                ?? "Choose an output folder under “Save to” first.")
+            return
+        }
+        WorkFolders.remember(destination)
         // On the destination volume, so the final move is a rename.
-        let work = options.destination.appending(path: ".stemseparator-\(job.id.uuidString)")
+        let work = destination.appending(path: ".stemseparator-\(job.id.uuidString)")
         defer { try? files.removeItem(at: work) }
 
         do {
@@ -166,7 +185,7 @@ final class QueueStore {
                 }
             }
             job.state = .running(stage: "Reading audio", fraction: 0)
-            try files.createDirectory(at: work, withIntermediateDirectories: true)
+            try files.createDirectory(at: work, withIntermediateDirectories: false)
             let decoded = work.appending(path: "input.wav")
             let channels = job.info.flatMap { options.audioTrack < $0.channelCounts.count ? $0.channelCounts[options.audioTrack] : nil }
             try await FFmpeg.decode(job.url, track: options.audioTrack, channels: channels, downmix: options.downmix, to: decoded)
@@ -195,10 +214,10 @@ final class QueueStore {
             }
 
             try Task.checkCancellation()
-            var folder = options.destination.appending(path: name)
+            var folder = destination.appending(path: name)
             var counter = 2
             while files.fileExists(atPath: folder.path) {
-                folder = options.destination.appending(path: "\(name) \(counter)")
+                folder = destination.appending(path: "\(name) \(counter)")
                 counter += 1
             }
             try files.moveItem(at: result, to: folder)

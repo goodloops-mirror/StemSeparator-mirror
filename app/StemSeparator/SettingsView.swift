@@ -17,7 +17,7 @@ private struct DefaultsSettings: View {
     @AppStorage(DefaultsKey.preset) private var preset = Preset.music6
     @AppStorage(DefaultsKey.format) private var format = OutputFormat.wav24
     @AppStorage(DefaultsKey.sampleRate) private var sampleRate = 44100
-    @AppStorage(DefaultsKey.destination) private var destination = DefaultsKey.defaultDestination
+    @AppStorage(DefaultsKey.destination) private var destination = ""
     @AppStorage(DefaultsKey.notify) private var notify = true
 
     var body: some View {
@@ -27,8 +27,8 @@ private struct DefaultsSettings: View {
                 FormatPicker(format: $format, sampleRate: $sampleRate)
                 LabeledContent("Save to") {
                     FolderButton(url: Binding(
-                        get: { URL(filePath: destination, directoryHint: .isDirectory) },
-                        set: { destination = $0.path }))
+                        get: { destination.isEmpty ? nil : URL(filePath: destination, directoryHint: .isDirectory) },
+                        set: { destination = $0?.path ?? "" }))
                 }
             }
             Section {

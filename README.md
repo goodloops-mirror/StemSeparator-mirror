@@ -7,14 +7,14 @@ Split music and movie audio into separate stems (vocals, drums, bass, ...) local
 ## Install
 
 1. Open the disk image and drag **Stem Separator** to Applications.
-2. Start it. The first screen lists what will be downloaded and from where, and waits for your permission.
+2. Start it. The first screen lists what will be downloaded and from where, asks you to **choose the folder for your results** (there is no default), and waits for your permission.
 3. Setup installs Python, the libraries and the default model (about 170 MB of downloads, about 1 GB on disk) and runs a short self-test.
 
 Nothing has to be installed beforehand: no Homebrew, Python or ffmpeg. The app is signed and notarized.
 
 ## Using it
 
-Drop audio or video files (or folders) on the window, choose what you want for each, and press **Start**. Files are processed one after another, and the results are saved to `~/Music/Stems` unless you choose another folder.
+Drop audio or video files (or folders) on the window, choose what you want for each, and press **Start**. Files are processed one after another, and the results are saved in the folder you chose, or another one per file.
 
 | Preset | Model | You get |
 |---|---|---|

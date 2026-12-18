@@ -3,13 +3,61 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(SetupManager.self) private var setup
+    @AppStorage(DefaultsKey.destination) private var destination = ""
 
     var body: some View {
-        if setup.phase == .ready {
-            ContentView()
-        } else {
+        if setup.phase != .ready {
             SetupView()
+        } else if destination.isEmpty {
+            ChooseFolderView()
+        } else {
+            ContentView()
         }
+    }
+}
+
+/// The required choice of where results go. There is deliberately no default.
+struct OutputFolderChoice: View {
+    @Environment(QueueStore.self) private var queue
+    @AppStorage(DefaultsKey.destination) private var destination = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Where should your stems be saved?").font(.headline)
+            Text("Choose a folder. Stem Separator creates one subfolder per file in it, plus a hidden temporary folder while it is working. You can change this later, for every file or in Settings.")
+                .font(.callout).foregroundStyle(.secondary)
+            HStack {
+                FolderButton(url: Binding(
+                    get: { destination.isEmpty ? nil : URL(filePath: destination, directoryHint: .isDirectory) },
+                    set: { destination = $0?.path ?? "" }
+                ), onChoose: { queue.useDestination($0) })
+                if !destination.isEmpty {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+            }
+            .controlSize(.large)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// For a Mac that is already set up but has no chosen folder yet.
+/// The choice takes effect through `RootView`, which then shows the queue.
+struct ChooseFolderView: View {
+    @Environment(QueueStore.self) private var queue
+    @AppStorage(DefaultsKey.destination) private var destination = ""
+
+    var body: some View {
+        VStack(spacing: 20) {
+            AppIconImage(size: 84)
+            Text("One more thing").font(.title.bold())
+            OutputFolderChoice()
+        }
+        .padding(32)
+        .frame(maxWidth: 520, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -30,12 +78,18 @@ struct SetupView: View {
 struct ConsentView: View {
     @Environment(SetupManager.self) private var setup
     @Binding var declined: Bool
+    @AppStorage(DefaultsKey.destination) private var destination = ""
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView { content.padding(32).frame(maxWidth: 600).frame(maxWidth: .infinity) }
             Divider()
-            buttons.padding(16).frame(maxWidth: 600).frame(maxWidth: .infinity)
+            // Outside the scroll view, so the choice is on screen whatever the window size.
+            VStack(spacing: 12) {
+                if !declined { OutputFolderChoice() }
+                buttons
+            }
+            .padding(16).frame(maxWidth: 600).frame(maxWidth: .infinity)
         }
     }
 
@@ -73,8 +127,8 @@ struct ConsentView: View {
                     .font(.caption).foregroundStyle(.secondary)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("What gets written to your Mac").font(.headline)
-                    path("~/Library/Application Support/StemSeparator", "about 1 GB: Python, libraries and models. Delete this folder to uninstall.")
+                    Text("What else gets written to your Mac").font(.headline)
+                    path("~/Library/Application Support/StemSeparator", "about 1 GB: Python, libraries, models and your queue. Delete this folder to uninstall.")
                     path("~/Library/Logs/StemSeparator", "plain text logs of setup and separation, so you can see what happened.")
                     path("App preferences", "the defaults you choose in Settings, and your answer here.")
                     Text("Nothing is installed anywhere else, and no system settings are changed.")
@@ -102,10 +156,13 @@ struct ConsentView: View {
                             setup.start()
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(!enough)
+                        .disabled(!enough || destination.isEmpty)
                         .keyboardShortcut(.defaultAction)
                     }
                     Spacer()
+                    if destination.isEmpty, !declined {
+                        Text("Choose an output folder to continue.").foregroundStyle(.secondary).font(.caption)
+                    }
                     if !enough {
                         Text("Not enough free disk space. About 2 GB are needed.").foregroundStyle(.red).font(.caption)
                     }

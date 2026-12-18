@@ -17,6 +17,7 @@ First release.
 - Presets for 4 or 6 music stems, karaoke and film voices; per-file audio track, output format (WAV, FLAC, AIFF, MP3, AAC), sample rate and destination
 - Surround downmix choice for 5.1 and 7.1 sources: standard stereo, or the centre channel only
 - GPU acceleration (MPS) with CPU fallback; long files are streamed, so memory use stays flat
+- You choose the output folder during setup. There is no default, nothing is preselected, and a folder that has gone missing is reported instead of being recreated
 - First-run setup that installs Python, pinned and hash-verified libraries and the default model, after asking. Every server the app contacts is listed and can be switched off
 - Model downloads with resume and SHA-256 verification
 - Settings for defaults, models, disk usage, environment reset and network permissions

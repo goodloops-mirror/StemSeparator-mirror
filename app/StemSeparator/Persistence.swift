@@ -8,7 +8,7 @@ struct SavedJob: Codable {
     var preset: String
     var format: String
     var sampleRate: Int
-    var destination: String
+    var destination: String?
     var audioTrack: Int
     var downmix: String
     var shifts: Int
@@ -24,7 +24,7 @@ struct SavedJob: Codable {
         preset = o.preset.rawValue
         format = o.format.rawValue
         sampleRate = o.sampleRate
-        destination = o.destination.path
+        destination = o.destination?.path
         audioTrack = o.audioTrack
         downmix = o.downmix.rawValue
         shifts = o.shifts
@@ -45,7 +45,7 @@ struct SavedJob: Codable {
         o.preset = Preset(rawValue: preset) ?? o.preset
         o.format = OutputFormat(rawValue: format) ?? o.format
         o.sampleRate = o.format.sampleRates.contains(sampleRate) ? sampleRate : o.sampleRate
-        o.destination = URL(filePath: destination, directoryHint: .isDirectory)
+        o.destination = destination.map { URL(filePath: $0, directoryHint: .isDirectory) } ?? o.destination
         o.audioTrack = audioTrack
         o.downmix = Downmix(rawValue: downmix) ?? .standard
         o.shifts = shifts
@@ -53,7 +53,7 @@ struct SavedJob: Codable {
         job.options = o
         switch outcome {
         case "done":
-            job.state = .done(folder: URL(filePath: folder ?? destination, directoryHint: .isDirectory), seconds: seconds ?? 0)
+            job.state = .done(folder: URL(filePath: folder ?? destination ?? "/", directoryHint: .isDirectory), seconds: seconds ?? 0)
         case "failed":
             job.state = .failed(message ?? "Failed.")
         default:
