@@ -31,7 +31,7 @@ struct StemSeparatorApp: App {
                     }
                 }
                 Button("Source Code") {
-                    NSWorkspace.shared.open(URL(string: "https://schmiede.194db.de/forgejo-admin/StemSeparator")!)
+                    NSWorkspace.shared.open(URL(string: "https://github.com/goodloops-mirror/StemSeparator-mirror")!)
                 }
             }
         }

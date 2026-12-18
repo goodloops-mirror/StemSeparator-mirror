@@ -2,7 +2,7 @@
 
 Stem Separator is Copyright © 2026 Stem Separator contributors and is licensed under the
 GNU Affero General Public License, version 3 or later (see `LICENSE`).
-Its source code is at <https://schmiede.194db.de/forgejo-admin/StemSeparator>.
+Its source code is at <https://github.com/goodloops-mirror/StemSeparator-mirror>.
 
 ## Shipped inside the app
 
